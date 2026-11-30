@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PLM 规格书批量下载 · 无后台版本</title>
+<style>
+  :root{--bg:#0b1220;--card:#111827;--card2:#1f2937;--line:#374151;--text:#e5e7eb;--muted:#9ca3af;--blue:#60a5fa;--green:#34d399;--amber:#fbbf24}
+  *{box-sizing:border-box}
+  body{margin:0;background:linear-gradient(160deg,#0b1220 0%,#111827 55%,#0f172a 100%);color:var(--text);font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;min-height:100vh}
+  .wrap{max-width:980px;margin:0 auto;padding:48px 20px 80px}
+  .badge{display:inline-block;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:12px;margin-bottom:18px}
+  h1{font-size:34px;line-height:1.25;margin:0 0 12px;letter-spacing:-.5px}
+  h2{font-size:20px;margin:36px 0 14px;padding-left:10px;border-left:3px solid var(--blue)}
+  p{margin:10px 0}
+  .lead{font-size:17px;color:#cbd5e1;max-width:760px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:18px 0;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+  a.btn,button.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:600;border:1px solid transparent;cursor:pointer;font-size:14px}
+  .btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+  .btn.primary:hover{background:#1d4ed8}
+  .btn.ghost{background:var(--card2);border-color:var(--line);color:var(--text)}
+  .btn.ghost:hover{border-color:#6b7280}
+  ol{padding-left:22px}
+  li{margin:10px 0}
+  code{background:#0b1220;border:1px solid var(--line);border-radius:6px;padding:2px 6px;color:#bfdbfe;font-family:Consolas,Monaco,"Microsoft YaHei",monospace;font-size:13px}
+  pre{background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow:auto;color:#d1d5db;font:13px/1.6 Consolas,Monaco,"Microsoft YaHei",monospace}
+  .note{border-left:3px solid var(--amber);background:rgba(251,191,36,.07);padding:12px 16px;border-radius:0 10px 10px 0;color:#fde68a}
+  .ok{border-left:3px solid var(--green);background:rgba(52,211,153,.07);padding:12px 16px;border-radius:0 10px 10px 0;color:#a7f3d0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:16px}
+  .grid .card{margin:0;padding:18px}
+  .grid h3{margin:0 0 8px;font-size:16px}
+  .grid p{color:var(--muted);font-size:14px;margin:0}
+  .small{color:var(--muted);font-size:13px}
+  footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
+  @media(max-width:640px){h1{font-size:27px}.wrap{padding:28px 14px 60px}.card{padding:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">无后台服务器 · GitHub Pages · Tampermonkey</span>
+  <h1>PLM 规格书批量下载</h1>
+  <p class="lead">在已登录的华勤 PLM 页面里批量抓取规格书，浏览器内自动打包成 ZIP。ZIP 按物料号或你填写的备注分好文件夹，解压即可使用。不上传任何账号、文件或数据。</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">一键安装</h2>
+    <p>点击下面的脚本链接，Tampermonkey 会弹出安装确认页，确认即可。若尚未安装浏览器扩展，请先安装 Tampermonkey。</p>
+    <div class="actions">
+      <a class="btn primary" href="plm-spec-downloader.user.js" target="_blank" rel="noreferrer">安装下载脚本</a>
+      <a class="btn ghost" href="https://www.tampermonkey.net/" target="_blank" rel="noreferrer">安装 Tampermonkey</a>
+      <a class="btn ghost" href="http://plm.huaqin.com/Windchill/" target="_blank" rel="noreferrer">打开 PLM</a>
+      <button class="btn ghost" id="copyBtn" type="button">复制脚本地址</button>
+    </div>
+    <p class="small" id="scriptUrl" style="margin-top:12px;word-break:break-all"></p>
+  </div>
+
+  <h2>使用步骤</h2>
+  <div class="card">
+    <ol>
+      <li>安装 Tampermonkey 后，点击上方“安装下载脚本”。</li>
+      <li>在浏览器中登录 PLM（SSO 登录页会提示你，登录后自动继续）。</li>
+      <li>进入任意 PLM 页面，右上角会出现“PLM 规格书批量下载”悬浮面板。</li>
+      <li>在文本框中每行输入一个物料号，可用 <code>Tab</code> 或逗号追加备注，例如：
+        <pre>B41ABC123
+B42XYZ789	项目A
+C1234567	射频</pre>
+      </li>
+      <li>保持“只下载规格书”勾选，点击“开始下载并打包 ZIP”。</li>
+      <li>下载完成后解压 ZIP，文件夹就是物料号或“物料号_备注”。</li>
+    </ol>
+    <p class="ok">只会打包 PDF 规格书；测试报告、可靠性报告、模板、BOM、封装图纸等非规格附件会被跳过。下载在本地浏览器中完成，没有后台服务器。</p>
+  </div>
+
+  <h2>为什么需要安装脚本？</h2>
+  <div class="card">
+    <p class="note">GitHub Pages 是公网 HTTPS 页面，而 PLM 在内网 HTTP 域名下。浏览器会因为混合内容（Mixed Content）和跨域（CORS）限制，直接阻止公网网页读取 PLM。任何声称“打开网页就能直接抓内网 PLM”的纯静态页面都不可行。</p>
+    <p>因此这个方案把下载逻辑放进“你自己在 PLM 页面里运行的脚本”：请求由已登录的 PLM 页面发出，属于同源访问；账号 Cookie 不离开浏览器。GitHub Pages 只负责托管说明页和脚本文件。</p>
+  </div>
+
+  <div class="grid">
+    <div class="card"><h3>按物料号归档</h3><p>默认每个物料号一个文件夹；填写备注则使用“物料号_备注”作为文件夹名。</p></div>
+    <div class="card"><h3>只要规格书</h3><p>沿用之前工具的排除词，可靠性/测试/验证/模板/BOM 等一律不打包。</p></div>
+    <div class="card"><h3>无需安装 Python</h3><p>不用 Flask、不用 exe、不用本地服务；只需要支持 Tampermonkey 的浏览器。</p></div>
+    <div class="card"><h3>可随时停止</h3><p>面板有停止按钮和实时日志，能看到每个物料号跳过或加入了哪些文件。</p></div>
+  </div>
+
+  <h2>常见问题</h2>
+  <div class="card">
+    <p><strong>面板没有出现？</strong> 确认脚本已启用，并且当前域名是 <code>plm.huaqin.com</code>。SSO 登录页只显示登录提示，这是正常的。</p>
+    <p><strong>提示会话失效？</strong> 先手动登录 PLM，再刷新页面重新运行任务。</p>
+    <p><strong>文件保存在哪里？</strong> 浏览器“下载”目录中的 <code>PLM规格书_日期_时间.zip</code>，名字可在面板日志中看到。</p>
+    <p><strong>要更新脚本吗？</strong> Tampermonkey 会检查更新；也可重新点击页面上的“安装下载脚本”。</p>
+  </div>
+
+  <footer>
+    仓库：<a href="https://github.com/KaKa749code749/plm-datasheet-downloader" target="_blank" rel="noreferrer">KaKa749code749/plm-datasheet-downloader</a>
+  </footer>
+</div>
+
+<script>
+  (function () {
+    var link = document.querySelector('a[href="plm-spec-downloader.user.js"]');
+    var url = new URL('plm-spec-downloader.user.js', location.href).href;
+    document.getElementById('scriptUrl').textContent = '脚本地址：' + url;
+    document.getElementById('copyBtn').addEventListener('click', function () {
+      var btn = this;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () {
+          btn.textContent = '已复制';
+          setTimeout(function () { btn.textContent = '复制脚本地址'; }, 1800);
+        });
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = url;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.textContent = '复制脚本地址'; }, 1800);
+      }
+    });
+  })();
+</script>
+</body>
+</html>
