@@ -250,7 +250,7 @@ async def try_auto_login(page, username, password, emit):
     return True
 
 
-async def ensure_login(browser, context, username, password, emit):
+async def ensure_login(browser, context, username, password, emit, stop_event=None):
     """确保会话有效，必要时自动/手动登录。返回 True 表示已就绪。"""
     page = await context.new_page()
     probe_url = f"{BASE_URL}/Windchill/netmarkets/jsp/ext/huaqin/downLoadCISFiles.jsp?number=PROBE"
@@ -280,11 +280,15 @@ async def ensure_login(browser, context, username, password, emit):
                 auto_ok = False
 
     if not auto_ok:
-        emit("manual_login", "请在浏览器窗口中手动完成登录（如验证码/多因子验证）。检测到登录成功后将自动继续...")
+        emit("manual_login", "会话已失效且无法自动登录。请在主窗口填写账号密码后重新运行；浏览器保持隐藏。")
 
     # 轮询等待登录完成
     deadline = asyncio.get_event_loop().time() + 240
     while asyncio.get_event_loop().time() < deadline:
+        if stop_event is not None and stop_event.is_set():
+            emit("log", "已停止等待登录")
+            await page.close()
+            return False
         try:
             if not is_login_url(page.url):
                 emit("log", "登录成功，会话已保存")
@@ -403,6 +407,7 @@ async def run_task(task_id, params, emit, stop_event):
     skip_keywords = params.get("skip_keywords", DEFAULT_SKIP_KEYWORDS)
     use_session = params.get("use_session", True)
     folder_names = params.get("folder_names") or {}
+    headless = params.get("headless", False)
 
     skip_list = [k.strip() for k in skip_keywords.split(",") if k.strip()]
 
@@ -416,7 +421,7 @@ async def run_task(task_id, params, emit, stop_event):
         return True
 
     async with async_playwright() as p:
-        browser, engine = await launch_browser(p, headless=False)
+        browser, engine = await launch_browser(p, headless=headless)
         emit("log", f"浏览器引擎: {engine}")
         context = await browser.new_context(
             storage_state=SESSION_FILE if (use_session and os.path.exists(SESSION_FILE)) else None,
@@ -424,7 +429,7 @@ async def run_task(task_id, params, emit, stop_event):
         )
 
         # 登录
-        ok = await ensure_login(browser, context, username, password, emit)
+        ok = await ensure_login(browser, context, username, password, emit, stop_event)
         if not ok:
             await browser.close()
             emit("log", "登录失败，任务终止")

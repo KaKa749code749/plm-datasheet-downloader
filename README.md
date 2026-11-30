@@ -7,7 +7,7 @@
 直接下载并双击运行：
 
 ```text
-https://github.com/KaKa749code749/plm-datasheet-downloader/releases/download/v1.0.1-desktop/main.exe
+https://github.com/KaKa749code749/plm-datasheet-downloader/releases/download/v1.0.2-hidden/main.exe
 ```
 
 重要规则：
@@ -15,7 +15,7 @@ https://github.com/KaKa749code749/plm-datasheet-downloader/releases/download/v1.
 - 可执行文件必须保持文件名为 `main.exe`，不要改名。
 - 不同程序只用文件夹区分；每个程序单独一个文件夹，里面放一个 `main.exe`。
 - 程序不启动后台服务、不监听端口、不需要浏览器访问 `127.0.0.1`。
-- 账号密码可以留空；需要登录时程序会打开浏览器窗口，登录后会继续。
+- 浏览器完全隐藏运行，不会弹出 PLM 页面；会话失效时请在主窗口填写账号密码。
 
 源码和重新打包脚本在 `desktop/` 目录。用 `desktop/build_desktop_exe.bat` 可重新生成 `main.exe`。
 

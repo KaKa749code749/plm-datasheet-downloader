@@ -135,7 +135,7 @@ class App:
         ttk.Entry(row, textvariable=self.pwd_var, show="*").pack(side=tk.LEFT, fill=tk.X, expand=True)
         self.session_var = tk.BooleanVar(value=bool(self.cfg.get("use_session", True)))
         ttk.Checkbutton(
-            login, text="复用上次已保存的登录会话（推荐）", variable=self.session_var
+            login, text="复用登录会话（浏览器隐藏运行；会话失效时请填账号密码）", variable=self.session_var
         ).pack(anchor=tk.W, pady=(8, 0))
 
         out = ttk.LabelFrame(left, text="3. 输出设置", padding=10)
@@ -210,7 +210,7 @@ class App:
         self.log = tk.Text(rf, wrap=tk.WORD, font=("Consolas", 9), background="#0b1220", foreground="#d1d5db")
         self.log.pack(fill=tk.BOTH, expand=True)
         self.append_log("就绪。填写料号并选择输出文件夹后点击“开始下载”。")
-        self.append_log("提示：账号密码可留空；如需手动登录，程序会打开浏览器窗口等你登录。")
+        self.append_log("提示：浏览器隐藏运行；会话失效时请在上方填写账号密码，不会弹出浏览器窗口。")
 
     # ---------------- UI 操作 ----------------
     def browse_dir(self):
@@ -273,6 +273,14 @@ class App:
             messagebox.showerror("输出目录不可用", str(e))
             return
 
+        session_file = os.path.join(data_dir(), "session.json")
+        if not os.path.exists(session_file) and not (cfg["username"] and self.pwd_var.get()):
+            messagebox.showwarning(
+                "需要登录信息",
+                "浏览器将隐藏运行。首次使用或会话失效时，请在窗口内填写账号和密码。",
+            )
+            return
+
         save_config(cfg)
         self.cfg = cfg
         self.total = len(codes)
@@ -298,6 +306,7 @@ class App:
             "per_code_folder": cfg["folder_mode"].startswith("每个"),
             "skip_keywords": DEFAULT_SKIP_KEYWORDS,
             "use_session": bool(cfg["use_session"]),
+            "headless": True,
         }
 
         def emit(type_, msg="", code="", extra=""):
@@ -352,8 +361,17 @@ class App:
             self.status_var.set("已停止" if self.stop_evt.is_set() else "完成")
             return
 
-        if typ in ("log", "manual_login"):
+        if typ == "log":
             self.append_log(msg)
+            return
+
+        if typ == "manual_login":
+            self.append_log(msg)
+            self.stop_evt.set()
+            messagebox.showwarning(
+                "需要重新登录",
+                "会话已失效。请在窗口内填写账号密码后重新点击“开始下载”；浏览器不会弹出。",
+            )
             return
 
         if typ == "error":
