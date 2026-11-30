@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PLM 规格书批量下载（无后台）
 // @namespace    https://github.com/KaKa749code749/plm-datasheet-downloader
-// @version      1.0.0
+// @version      1.0.1
 // @description  在已登录的华勤 PLM 页面中批量下载规格书，浏览器内打包成按物料号/备注分文件夹的 ZIP，无需后台服务器。
 // @author       KaKa749code749
 // @match        http://plm.huaqin.com/*
@@ -159,7 +159,36 @@
     return LIST_URL + encodeURIComponent(code);
   }
 
-  async function collectLinks(code) {
+  function extractLinksFromDoc(doc, baseUrl) {
+    const text = doc.body ? (doc.body.innerText || doc.body.textContent || '') : '';
+    if (/没有查询到|没有查询/.test(text)) return [];
+
+    const anchors = Array.from(doc.querySelectorAll('a'));
+    const toLink = a => ({
+      text: (a.innerText || a.textContent || '').trim(),
+      href: a.getAttribute('href') || ''
+    });
+
+    let links = anchors.map(toLink).filter(x =>
+      x.text && x.href && /(servlet|download)/i.test(x.href)
+    ).map(x => ({ text: x.text, href: new URL(x.href, baseUrl).href }));
+
+    if (!links.length) {
+      links = anchors.map(toLink).filter(x =>
+        x.text.length > 3 && x.href && x.href !== '#' && !/javascript:/i.test(x.href)
+      ).map(x => ({ text: x.text, href: new URL(x.href, baseUrl).href }));
+    }
+
+    const seen = Object.create(null);
+    return links.filter(x => {
+      if (seen[x.href]) return false;
+      seen[x.href] = true;
+      return true;
+    });
+  }
+
+  async function collectLinksByIframe(code) {
+    const url = listUrl(code);
     const iframe = document.createElement('iframe');
     iframe.style.cssText = 'position:fixed;left:-99999px;top:0;width:1200px;height:800px;border:0;';
     let settled = false;
@@ -176,7 +205,7 @@
         setTimeout(resolve, 1200);
       };
     });
-    iframe.src = listUrl(code);
+    iframe.src = url;
     document.body.appendChild(iframe);
 
     try {
@@ -188,34 +217,27 @@
         throw new Error('会话可能已失效，请先登录 PLM');
       }
       if (!doc || !doc.body) throw new Error('无法读取附件列表，请确认已登录 PLM');
-
-      const text = doc.body.innerText || doc.body.textContent || '';
-      if (/没有查询到|没有查询/.test(text)) return [];
-
-      const anchors = Array.from(doc.querySelectorAll('a'));
-      const toLink = a => ({
-        text: (a.innerText || a.textContent || '').trim(),
-        href: a.getAttribute('href') || ''
-      });
-
-      let links = anchors.map(toLink).filter(x =>
-        x.text && x.href && /(servlet|download)/i.test(x.href)
-      ).map(x => ({ text: x.text, href: new URL(x.href, location.href).href }));
-
-      if (!links.length) {
-        links = anchors.map(toLink).filter(x =>
-          x.text.length > 3 && x.href && x.href !== '#' && !/javascript:/i.test(x.href)
-        ).map(x => ({ text: x.text, href: new URL(x.href, location.href).href }));
-      }
-
-      const seen = Object.create(null);
-      return links.filter(x => {
-        if (seen[x.href]) return false;
-        seen[x.href] = true;
-        return true;
-      });
+      return extractLinksFromDoc(doc, url);
     } finally {
       iframe.remove();
+    }
+  }
+
+  async function collectLinksByFetch(code) {
+    const url = listUrl(code);
+    const resp = await fetch(url, { credentials: 'same-origin' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    if (/sso|login|auth/i.test(resp.url)) throw new Error('会话可能已失效，请先登录 PLM');
+    const doc = new DOMParser().parseFromString(await resp.text(), 'text/html');
+    return extractLinksFromDoc(doc, url);
+  }
+
+  async function collectLinks(code) {
+    try {
+      return await collectLinksByIframe(code);
+    } catch (e) {
+      log('iframe 读取列表失败，改用 fetch：' + (e && e.message ? e.message : e));
+      return await collectLinksByFetch(code);
     }
   }
 
