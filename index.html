@@ -46,7 +46,7 @@
     <h2 style="margin-top:0">一键安装</h2>
     <p>点击下面的脚本链接，Tampermonkey 会弹出安装确认页，确认即可。若尚未安装浏览器扩展，请先安装 Tampermonkey。</p>
     <div class="actions">
-      <a class="btn primary" href="plm-spec-downloader.user.js" target="_blank" rel="noreferrer">安装下载脚本</a>
+      <a class="btn primary" href="plm-spec-downloader.user.js?v=1.0.1" target="_blank" rel="noreferrer">安装下载脚本</a>
       <a class="btn ghost" href="https://www.tampermonkey.net/" target="_blank" rel="noreferrer">安装 Tampermonkey</a>
       <a class="btn ghost" href="http://plm.huaqin.com/Windchill/" target="_blank" rel="noreferrer">打开 PLM</a>
       <button class="btn ghost" id="copyBtn" type="button">复制脚本地址</button>
@@ -99,8 +99,8 @@ C1234567	射频</pre>
 
 <script>
   (function () {
-    var link = document.querySelector('a[href="plm-spec-downloader.user.js"]');
-    var url = new URL('plm-spec-downloader.user.js', location.href).href;
+    var scriptPath = 'plm-spec-downloader.user.js?v=1.0.1';
+    var url = new URL(scriptPath, location.href).href;
     document.getElementById('scriptUrl').textContent = '脚本地址：' + url;
     document.getElementById('copyBtn').addEventListener('click', function () {
       var btn = this;
