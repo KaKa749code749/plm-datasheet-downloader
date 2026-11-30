@@ -14,7 +14,7 @@
 (function () {
   'use strict';
 
-  const HELP_URL = 'https://KaKa749code749.github.io/plm-datasheet-downloader/';
+  const HELP_URL = 'https://kaka749code749.github.io/plm-datasheet-downloader/';
   const BASE_URL = 'http://plm.huaqin.com';
   const LIST_URL = BASE_URL + '/Windchill/netmarkets/jsp/ext/huaqin/downLoadCISFiles.jsp?number=';
   const CSS_ID = '__plm_spec_css__';

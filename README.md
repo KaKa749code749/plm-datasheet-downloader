@@ -22,5 +22,5 @@ node --check plm-spec-downloader.user.js
 仓库启用 GitHub Pages，Source 选择 `gh-pages` 分支根目录。站点地址：
 
 ```text
-https://KaKa749code749.github.io/plm-datasheet-downloader/
+https://kaka749code749.github.io/plm-datasheet-downloader/
 ```
